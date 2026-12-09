@@ -162,7 +162,3 @@ What the script does:
 - **three.js** 0.187.0: MIT license, see `vendor/three/LICENSE`.
 - **Draco decoder** (distributed with three.js): Apache License 2.0, see `vendor/three/addons/libs/draco/README.md`.
 - **Templates and mannequin:** generated in code for this project.
-
-## License
-
-MIT

@@ -162,7 +162,3 @@ Betiğin yaptıkları:
 - **three.js** 0.187.0: MIT lisansı, bkz. `vendor/three/LICENSE`.
 - **Draco çözücüsü** (three.js ile dağıtılan): Apache License 2.0, bkz. `vendor/three/addons/libs/draco/README.md`.
 - **Şablonlar ve manken:** bu proje için kodla üretildi.
-
-## Lisans
-
-MIT
