@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tattool</title>
+  <meta name="description" content="Pick a tattoo design from the catalog, place it on a 3D body or draw your own, then save your sketch as a file and share it.">
+  <script>
+    // Sayfa boyanmadan önce temayı uygula ki yanlış renkte bir an görünmesin.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('tattool.theme'); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tattool">
+  <meta property="og:title" content="Tattool">
+  <meta property="og:description" content="Try tattoo designs on a 3D body: pick from the catalog or draw your own, then save and share your sketch.">
+  <meta property="og:url" content="https://ulaskuzgundev.github.io/tattool/">
+  <meta property="og:image" content="https://ulaskuzgundev.github.io/tattool/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A mannequin with a mandala tattoo on its back and a triangle band around its forearm.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand" data-i18n="meta.title">Tattool</h1>
+
+    <button type="button" class="btn settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings" data-i18n="top.settings">Settings</button>
+
+    <div class="settings" id="settings">
+    <div class="group" role="group" aria-labelledby="body-label">
+      <span class="group-label" id="body-label" data-i18n="top.body">Body</span>
+      <div class="segmented" id="body-switch">
+        <button type="button" data-body="mannequin" data-i18n="body.mannequin">Mannequin</button>
+        <button type="button" data-body="female" data-i18n="body.female">Female</button>
+        <button type="button" data-body="male" data-i18n="body.male">Male</button>
+      </div>
+    </div>
+
+    <div class="group" role="group" aria-labelledby="height-label">
+      <span class="group-label" id="height-label" data-i18n="top.height">Height</span>
+      <span class="num-input"><input type="text" id="body-height" inputmode="numeric" autocomplete="off" data-i18n-aria="top.height"> cm</span>
+    </div>
+
+    <div class="group" role="group" aria-labelledby="build-label">
+      <span class="group-label" id="build-label" data-i18n="top.build">Build</span>
+      <div class="segmented" id="build-switch">
+        <button type="button" data-build="thin" data-i18n="build.thin">Slim</button>
+        <button type="button" data-build="medium" data-i18n="build.medium">Medium</button>
+        <button type="button" data-build="large" data-i18n="build.large">Large</button>
+      </div>
+    </div>
+
+    <div class="group" role="group" aria-labelledby="skin-label">
+      <span class="group-label" id="skin-label" data-i18n="top.skin">Skin</span>
+      <div class="swatches" id="skin-swatches" role="radiogroup" aria-labelledby="skin-label"></div>
+    </div>
+
+    <label class="check toggle" id="swimwear-wrap">
+      <input type="checkbox" id="swimwear" checked>
+      <span data-i18n="top.swimwear">Swimwear</span>
+    </label>
+
+    <label class="check toggle" data-i18n-title="healed.title">
+      <input type="checkbox" id="healed">
+      <span data-i18n="top.healed">Healed look</span>
+    </label>
+
+    <div class="spacer"></div>
+
+    <div class="segmented small" id="lang-switch" role="group" data-i18n-aria="top.language" aria-label="Language"></div>
+    <div class="segmented small" id="theme-switch" role="group" data-i18n-aria="top.theme" aria-label="Theme">
+      <button type="button" data-theme-value="light" data-i18n="theme.light">Light</button>
+      <button type="button" data-theme-value="dark" data-i18n="theme.dark">Dark</button>
+    </div>
+    </div>
+
+    <button type="button" class="btn primary" id="open-catalog" data-i18n="top.catalog">Catalog</button>
+
+    <div class="menu" id="file-menu">
+      <button type="button" class="btn" id="file-menu-button" aria-haspopup="menu" aria-expanded="false" data-i18n="top.file">File</button>
+      <div class="menu-list" role="menu" hidden>
+        <button type="button" role="menuitem" data-action="new" data-i18n="menu.new">New sketch</button>
+        <button type="button" role="menuitem" data-action="drafts" data-i18n="menu.drafts">My drafts…</button>
+        <button type="button" role="menuitem" data-action="open" data-i18n="menu.open">Open file…</button>
+        <button type="button" role="menuitem" data-action="save" data-i18n="menu.save">Save to file</button>
+        <button type="button" role="menuitem" data-action="link" data-i18n="menu.link">Copy share link</button>
+        <button type="button" role="menuitem" data-action="png" data-i18n="menu.png">Save image as PNG</button>
+      </div>
+      <input type="file" id="open-file" accept=".tattoo,application/x-tattool" class="visually-hidden">
+    </div>
+  </header>
+
+  <nav class="toolrail" data-i18n-aria="tools.aria" aria-label="Tools">
+    <button type="button" class="tool" data-tool="brush" data-i18n-title="tool.brush.title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c2.5 0 4-1.2 4-3.4 0-1.2-.9-2.1-2-2.1S4 15.4 4 16.6V20Z"/><path d="M8.6 14.2 19 3.8a1.5 1.5 0 0 1 2.1 2.1L10.7 16.3"/></svg>
+      <span data-i18n="tool.brush">Brush</span>
+    </button>
+    <button type="button" class="tool" data-tool="eraser" data-i18n-title="tool.eraser.title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5L10 19H5.5l-2-2a1.4 1.4 0 0 1 0-2Z"/><path d="M9 10l5 5"/><path d="M10 19h10"/></svg>
+      <span data-i18n="tool.eraser">Eraser</span>
+    </button>
+    <button type="button" class="tool" data-tool="move" data-i18n-title="tool.move.title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>
+      <span data-i18n="tool.move">Template</span>
+    </button>
+    <button type="button" class="tool" data-tool="orbit" data-i18n-title="tool.orbit.title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>
+      <span data-i18n="tool.orbit">Orbit</span>
+    </button>
+    <hr>
+    <button type="button" class="tool" id="undo" data-i18n-title="tool.undo.title" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+      <span data-i18n="tool.undo">Undo</span>
+    </button>
+    <button type="button" class="tool" id="redo" data-i18n-title="tool.redo.title" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+      <span data-i18n="tool.redo">Redo</span>
+    </button>
+    <button type="button" class="tool" id="reset-view" data-i18n-title="tool.reset.title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+      <span data-i18n="tool.reset">Reset</span>
+    </button>
+  </nav>
+
+  <main class="viewport" id="viewport">
+    <canvas id="scene" data-i18n-aria="viewport.aria"></canvas>
+    <div class="scale" id="scale" aria-hidden="true"><span class="scale-bar"></span><span class="scale-text"></span></div>
+    <div class="handles" id="decal-handles" hidden>
+      <span class="handle corner" data-handle="nw" data-i18n-title="handle.scale"></span>
+      <span class="handle corner" data-handle="ne" data-i18n-title="handle.scale"></span>
+      <span class="handle corner" data-handle="sw" data-i18n-title="handle.scale"></span>
+      <span class="handle corner" data-handle="se" data-i18n-title="handle.scale"></span>
+      <span class="handle edge" data-handle="e" data-i18n-title="handle.width"></span>
+      <span class="handle edge" data-handle="n" data-i18n-title="handle.height"></span>
+      <span class="handle rotate" data-handle="rotate" data-i18n-title="handle.rotate"></span>
+    </div>
+    <div class="empty-state" id="empty-state" hidden>
+      <p data-i18n="empty.text"></p>
+      <button type="button" class="btn" id="empty-catalog" data-i18n="empty.action">Open catalog</button>
+    </div>
+    <p class="hint-line" id="hint" role="status"></p>
+    <div class="loading" id="loading"><span data-i18n="loading.model">Loading model</span></div>
+  </main>
+
+  <aside class="panel" id="panel" data-i18n-aria="panel.aria">
+    <section class="panel-section doc-section" id="doc-section">
+      <label class="field-label" for="doc-name" data-i18n="doc.name">Sketch name</label>
+      <input type="text" id="doc-name" maxlength="80" data-i18n-placeholder="doc.placeholder">
+      <p class="hint" id="save-state"></p>
+    </section>
+    <section class="panel-section" data-for="brush eraser">
+      <h2 class="panel-title" id="brush-title" data-i18n="brush.title">Brush</h2>
+      <div class="field">
+        <label class="field-label" for="brush-size" data-i18n="brush.diameter">Diameter</label>
+        <div class="field-row">
+          <input type="range" id="brush-size" min="0" max="1000" step="1">
+          <output id="brush-size-out" class="num"></output>
+        </div>
+        <p class="measure" id="brush-min-note"></p>
+      </div>
+      <div class="field" data-for="brush">
+        <span class="field-label" data-i18n="brush.ink">Ink</span>
+        <div class="swatches" id="ink-swatches" role="radiogroup" data-i18n-aria="brush.inkAria"></div>
+        <label class="custom-color">
+          <input type="color" id="ink-custom" value="#151515">
+          <span data-i18n="brush.custom">Other color</span>
+        </label>
+      </div>
+      <p class="hint" data-for="brush" data-i18n="brush.hint"></p>
+      <p class="hint" data-for="eraser" data-i18n="eraser.hint"></p>
+    </section>
+
+    <section class="panel-section" data-for="move">
+      <h2 class="panel-title" data-i18n="decal.title">Template</h2>
+      <div id="placing-info" class="mode-info" hidden>
+        <p data-i18n="decal.placingHint"></p>
+        <button type="button" class="btn" id="placing-cancel" data-i18n="decal.cancel">Cancel</button>
+      </div>
+      <div id="decal-empty">
+        <p class="hint" id="decal-empty-text"></p>
+      </div>
+      <div id="decal-props" hidden>
+        <div class="decal-head">
+          <p class="decal-name" id="decal-name"></p>
+          <div class="button-row">
+            <button type="button" class="btn primary" id="decal-done" data-i18n="decal.done">Done</button>
+            <button type="button" class="btn ghost danger" id="decal-delete" data-i18n="decal.delete">Delete</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="decal-width" data-i18n="decal.width">Width</label>
+          <div class="field-row">
+            <input type="range" id="decal-width" min="0" max="1000" step="1">
+            <span class="num-input"><input type="text" id="decal-width-num" inputmode="decimal" autocomplete="off" data-i18n-aria="decal.width"> cm</span>
+          </div>
+          <p class="measure" id="decal-measure"></p>
+          <p class="measure" data-i18n="decal.avgNote"></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="decal-height-num" data-i18n="decal.height">Height</label>
+          <div class="field-row">
+            <span class="num-input"><input type="text" id="decal-height-num" inputmode="decimal" autocomplete="off"> cm</span>
+            <button type="button" class="btn ghost" id="decal-ratio-reset" data-i18n="decal.resetRatio">Original proportions</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="decal-angle" data-i18n="decal.angle">Angle</label>
+          <div class="field-row">
+            <input type="range" id="decal-angle" min="-180" max="180" step="1">
+            <span class="num-input"><input type="text" id="decal-angle-num" inputmode="numeric" autocomplete="off" data-i18n-aria="decal.angle"> °</span>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="decal-wrap"> <span data-i18n="decal.wrap">Wrap around the limb</span></label>
+        <label class="check" id="decal-original-wrap"><input type="checkbox" id="decal-original"> <span data-i18n="decal.original">Use the image's own colors</span></label>
+        <div class="field" id="decal-color-field">
+          <span class="field-label" data-i18n="brush.ink">Ink</span>
+          <div class="swatches" id="decal-swatches" role="radiogroup" data-i18n-aria="decal.inkAria"></div>
+          <label class="custom-color">
+            <input type="color" id="decal-custom" value="#151515">
+            <span data-i18n="brush.custom">Other color</span>
+          </label>
+        </div>
+        <p class="hint" data-i18n="decal.hint"></p>
+      </div>
+    </section>
+
+    <section class="panel-section" data-for="orbit">
+      <h2 class="panel-title" data-i18n="orbit.title">Orbit</h2>
+      <p class="hint" data-i18n="orbit.hint"></p>
+    </section>
+
+  </aside>
+
+  <section class="catalog" id="catalog" hidden data-i18n-aria="catalog.aria"></section>
+  <section class="catalog" id="drafts" hidden></section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript><p class="noscript">This page needs JavaScript and WebGL. / Bu sayfa JavaScript ve WebGL gerektirir.</p></noscript>
+  <script>
+    // Dosya olarak açılan sayfada tarayıcı modülleri ve model dosyalarını yüklemez; sonsuz yükleme yerine nasıl açılacağını göster.
+    (function () {
+      if (location.protocol !== 'file:') return;
+      var lang = null;
+      try { lang = localStorage.getItem('tattool.lang'); } catch (e) {}
+      var tr = lang === 'tr';
+      var box = document.getElementById('loading');
+      box.classList.add('is-blocked');
+      box.innerHTML = '';
+      var wrap = document.createElement('div');
+      wrap.className = 'blocked-note';
+      var h = document.createElement('p');
+      h.className = 'blocked-title';
+      h.textContent = tr ? 'Bu sayfa bir sunucu üzerinden açılmalı' : 'This page needs to be opened through a web server';
+      var p = document.createElement('p');
+      p.textContent = tr
+        ? 'Tarayıcılar dosya olarak açılan sayfalarda gerekli dosyaları yüklemez. Proje klasöründe bir terminal açıp şunu çalıştır, ardından http://localhost:8000 adresini aç:'
+        : 'Browsers do not load the required files for pages opened as files. Open a terminal in the project folder, run the command below, then open http://localhost:8000:';
+      var code = document.createElement('code');
+      code.textContent = 'python3 -m http.server 8000';
+      wrap.append(h, p, code);
+      box.append(wrap);
+    })();
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
