@@ -1,3 +1,4 @@
+![logo](logo.jpeg)
 ![Tattool demo](demo.gif)
 
 English | [Türkçe](README.tr.md)
