@@ -124,6 +124,10 @@ canvas.addEventListener('pointerleave', () => {
   if (!state.stroke) setCursor(null);
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+// Safari'nin sayfayı yakınlaştırma hareketi sahnedeki iki parmak hareketine karışmasın.
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  viewport.addEventListener(type, (e) => e.preventDefault());
+}
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -316,9 +320,12 @@ function onPointerDown(e) {
     return;
   }
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+  // Her yeni dokunuşta tek parmağı yeniden döndürmeye bağla; çizim başlarsa aşağıda kapatılır.
+  if (e.pointerType === 'touch') controls.touches.ONE = THREE.TOUCH.ROTATE;
   const tool = effectiveTool();
   if (tool === 'orbit') return;
   const hit = pick(e.clientX, e.clientY);
+  const touch = e.pointerType === 'touch';
 
   if (state.placing) {
     if (hit) { placeDecal(hit); takePointer(e); state.drag = { pointerId: e.pointerId }; }
@@ -332,19 +339,33 @@ function onPointerDown(e) {
       return;
     }
     finishSelection();
-    if (tool === 'move' && trySelect(hit)) state.drag = { pointerId: e.pointerId };
-    takePointer(e);
+    if (tool === 'move' && trySelect(hit)) {
+      state.drag = { pointerId: e.pointerId };
+      takePointer(e);
+    } else if (!touch) {
+      takePointer(e);
+    }
     return;
   }
   if (!hit) return;
   if (tool === 'move') {
-    if (trySelect(hit)) state.drag = { pointerId: e.pointerId };
-    takePointer(e);
+    if (trySelect(hit)) {
+      state.drag = { pointerId: e.pointerId };
+      takePointer(e);
+    } else if (!touch) {
+      takePointer(e);
+    }
     return;
   }
   if (tool === 'brush' || tool === 'eraser') {
     beginStroke(e, hit);
-    takePointer(e);
+    if (touch) {
+      // Dokunuşu kameradan saklama ki ikinci parmak gelince iki parmak hareketi doğru tanınsın.
+      // Tek parmağın kamerayı döndürmesini kapat ki çizerken görünüm kıpırdamasın.
+      controls.touches.ONE = null;
+    } else {
+      takePointer(e);
+    }
   }
 }
 
