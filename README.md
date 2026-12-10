@@ -6,7 +6,7 @@ English | [Türkçe](README.tr.md)
 ### Try tattoo designs on a 3D body
 
 > [!NOTE]
-> Tattool is a browser app for planning a tattoo before it is made. You choose a design from a catalog that works like a small shop and place it anywhere on a 3D body. Its size is set in real centimetres. You can also draw directly on the skin with a brush. Your sketches are kept in the browser, and you can save them as `.tattoo` files or share them with a link. Nothing is sent to a server.
+> Tattool is a browser app for planning a tattoo before it is made. You choose a design from a catalog that works like a small shop and place it anywhere on a 3D body. Its size is set in real centimetres. You can also draw directly on the skin with a brush. Your sketches are kept in the browser, and you can save them as `.tattoo` files or share them with a link. Nothing is sent to a server. The project was built with vibe coding.
 
 > Version: 1.0
 

@@ -6,7 +6,7 @@
 ### Dövme tasarımlarını üç boyutlu bir vücutta dene
 
 > [!NOTE]
-> Tattool, bir dövmeyi yaptırmadan önce planlamak için tarayıcıda çalışan bir uygulama. Küçük bir mağaza gibi çalışan katalogdan bir tasarım seçip üç boyutlu bir vücudun istediğin yerine yerleştiriyorsun. Boyutu gerçek santimetre cinsinden ayarlanıyor. Fırçayla doğrudan deriye de çizebiliyorsun. Taslakların tarayıcıda saklanıyor; istersen `.tattoo` dosyası olarak kaydedebilir ya da bağlantıyla paylaşabilirsin. Hiçbir veri bir sunucuya gönderilmez.
+> Tattool, bir dövmeyi yaptırmadan önce planlamak için tarayıcıda çalışan bir uygulama. Küçük bir mağaza gibi çalışan katalogdan bir tasarım seçip üç boyutlu bir vücudun istediğin yerine yerleştiriyorsun. Boyutu gerçek santimetre cinsinden ayarlanıyor. Fırçayla doğrudan deriye de çizebiliyorsun. Taslakların tarayıcıda saklanıyor; istersen `.tattoo` dosyası olarak kaydedebilir ya da bağlantıyla paylaşabilirsin. Hiçbir veri bir sunucuya gönderilmez. Proje vibe coding ile geliştirildi.
 
 > Versiyon: 1.0
 
